@@ -14,23 +14,12 @@ type Props = {
 
 export const DetectionCard = ({ detection }: Props) => {
   const primaryPhoto = detection.photos?.[0] ?? null;
-  const isFake = detection.condition === 'FECK';
-  
-  // Parse analysis if available
-  let hasAnalysis = false;
-  let confidence = detection.score;
-  if (detection.result) {
-    try {
-      const analysis = JSON.parse(detection.result);
-      hasAnalysis = analysis.verdict && analysis.verdict !== 'PENDING';
-      if (analysis.confidence) {
-        confidence = analysis.confidence;
-      }
-    } catch (e) {
-      // Not JSON, ignore
-    }
-  }
-  
+  const derivedVerdict =
+    detection.aiVerdict ?? (detection.condition === 'FECK' ? 'FAKE' : 'REAL');
+  const isFake = derivedVerdict === 'FAKE';
+  const hasAnalysis = detection.aiVerdict && detection.aiVerdict !== 'PENDING';
+  const confidence = detection.aiConfidence ?? detection.score ?? 0;
+
   return (
     <article className="flex flex-col justify-between rounded-lg border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md">
       <div className="space-y-3">

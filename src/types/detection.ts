@@ -18,6 +18,10 @@ export type DetectionAnalysis = {
   analyzedAt?: string;
   error?: string;
   message?: string;
+  summary?: string;
+  riskAssessment?: string;
+  evidenceQuality?: string;
+  regionalRelevance?: string;
 };
 
 export type Detection = {
@@ -30,6 +34,17 @@ export type Detection = {
   condition: 'FALID' | 'FECK';
   region: string;
   location: string | null;
+  aiVerdict?: 'REAL' | 'FAKE' | 'PENDING';
+  aiConfidence?: number;
+  aiExplanation?: string | null;
+  aiRecommendation?: string | null;
+  aiSummary?: string | null;
+  aiRiskAssessment?: string | null;
+  aiEvidenceQuality?: string | null;
+  aiRegionalRelevance?: string | null;
+  aiSources?: string[] | null;
+  aiKeyPoints?: string[] | null;
+  analysisMeta?: unknown;
   createdAt: string;
   updatedAt: string;
   owner?: DetectionOwner | null;

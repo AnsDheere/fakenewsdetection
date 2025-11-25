@@ -46,11 +46,22 @@ model Detection {
   id           String       @id @default(uuid())
   description  String
   photos       String       // JSON array of photo URLs
-  result       String?
+  result       String?      @db.Text
   score        Int
   condition    DetectionCondition
   region       String     // cities
   location     String?
+  aiVerdict    DetectionVerdict @default(PENDING)
+  aiConfidence Int              @default(0)
+  aiExplanation String?         @db.Text
+  aiRecommendation String?      @db.Text
+  aiSummary     String?         @db.Text
+  aiRiskAssessment String?      @db.Text
+  aiEvidenceQuality String?     @db.Text
+  aiRegionalRelevance String?   @db.Text
+  aiSources     Json?
+  aiKeyPoints   Json?
+  analysisMeta  Json?
 
 
 
@@ -79,6 +90,12 @@ enum UserRole {
 enum DetectionCondition {
   FALID
   FECK
+}
+
+enum DetectionVerdict {
+  REAL
+  FAKE
+  PENDING
 }
 
 

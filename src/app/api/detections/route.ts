@@ -82,6 +82,17 @@ export async function GET(request: NextRequest) {
           result: true,
           score: true,
           condition: true,
+          aiVerdict: true,
+          aiConfidence: true,
+          aiExplanation: true,
+          aiRecommendation: true,
+          aiSummary: true,
+          aiRiskAssessment: true,
+          aiEvidenceQuality: true,
+          aiRegionalRelevance: true,
+          aiSources: true,
+          aiKeyPoints: true,
+          analysisMeta: true,
           region: true,
           location: true,
           createdAt: true,
@@ -193,6 +204,29 @@ export async function POST(request: NextRequest) {
     let analysisResult: string | null = null;
     let aiScore = 0;
     let aiCondition: 'FALID' | 'FECK' = condition;
+    type StructuredResult = {
+      verdict: string;
+      confidence: number;
+      explanation?: string;
+      sources?: string[];
+      keyPoints?: string[];
+      recommendation?: string;
+      summary?: string;
+      riskAssessment?: string;
+      evidenceQuality?: string;
+      regionalRelevance?: string;
+      input?: {
+        description: string;
+        region: string;
+        location?: string | null;
+        fileDescriptions: string[];
+      };
+      analyzedAt?: string;
+      error?: string;
+      message?: string;
+    };
+
+    let structuredResult: StructuredResult | null = null;
 
     try {
       const fileDescriptionsArray =
@@ -201,6 +235,10 @@ export async function POST(request: NextRequest) {
         description,
         fileDescriptionsArray,
         imagesForAnalysis,
+        {
+          region,
+          location,
+        },
       );
 
       // Update condition based on AI analysis
@@ -208,26 +246,41 @@ export async function POST(request: NextRequest) {
       aiScore = geminiResult.confidence;
 
       // Create comprehensive result string
-      analysisResult = JSON.stringify({
+      structuredResult = {
         verdict: geminiResult.isReal ? 'REAL' : 'FAKE',
         confidence: geminiResult.confidence,
         explanation: geminiResult.explanation,
         sources: geminiResult.sources,
         keyPoints: geminiResult.keyPoints,
         recommendation: geminiResult.recommendation,
+        summary: geminiResult.summary,
+        riskAssessment: geminiResult.riskAssessment,
+        evidenceQuality: geminiResult.evidenceQuality,
+        regionalRelevance: geminiResult.regionalRelevance,
+        input: {
+          description,
+          region,
+          location,
+          fileDescriptions: fileDescriptionsArray,
+        },
         analyzedAt: new Date().toISOString(),
-      });
+      };
+
+      analysisResult = JSON.stringify(structuredResult);
     } catch (error) {
       console.error('Gemini analysis error:', error);
       // Continue without AI analysis if it fails
-      analysisResult = JSON.stringify({
+      structuredResult = {
         verdict: 'PENDING',
+        confidence: 0,
+        explanation: 'AI analysis unavailable',
         error: 'AI analysis unavailable',
         message:
           error instanceof Error
             ? error.message
             : 'Failed to analyze with AI',
-      });
+      };
+      analysisResult = JSON.stringify(structuredResult);
     }
 
     const detection = await prisma.detection.create({
@@ -239,6 +292,38 @@ export async function POST(request: NextRequest) {
         location: location || null,
         score: aiScore,
         result: analysisResult,
+        aiVerdict:
+          structuredResult && structuredResult.verdict
+            ? (structuredResult.verdict as 'REAL' | 'FAKE' | 'PENDING')
+            : 'PENDING',
+        aiConfidence: aiScore,
+        aiExplanation:
+          structuredResult && structuredResult.explanation
+            ? structuredResult.explanation
+            : null,
+        aiRecommendation:
+          structuredResult && structuredResult.recommendation
+            ? structuredResult.recommendation
+            : null,
+        aiSummary:
+          structuredResult && structuredResult.summary
+            ? structuredResult.summary
+            : null,
+        aiRiskAssessment:
+          structuredResult && structuredResult.riskAssessment
+            ? structuredResult.riskAssessment
+            : null,
+        aiEvidenceQuality:
+          structuredResult && structuredResult.evidenceQuality
+            ? structuredResult.evidenceQuality
+            : null,
+        aiRegionalRelevance:
+          structuredResult && structuredResult.regionalRelevance
+            ? structuredResult.regionalRelevance
+            : null,
+        aiSources: structuredResult?.sources ?? [],
+        aiKeyPoints: structuredResult?.keyPoints ?? [],
+        analysisMeta: structuredResult,
         ownerId: currentUser.id,
       },
       select: {

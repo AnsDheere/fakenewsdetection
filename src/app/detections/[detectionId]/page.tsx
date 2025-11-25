@@ -35,22 +35,52 @@ const DetailsPage = async ({ params }: { params: { detectionId: string } }) => {
   }
 
   const detection = data.detection;
-  const isFake = detection.condition === 'FECK';
 
-  // Parse analysis result
-  let analysis: any = null;
+  const parseArray = (value: unknown): string[] =>
+    Array.isArray(value)
+      ? (value.filter((item) => typeof item === 'string') as string[])
+      : [];
+
+  // Parse analysis result for backward compatibility
+  let legacyAnalysis: any = null;
   if (detection.result) {
     try {
-      analysis = JSON.parse(detection.result);
+      legacyAnalysis = JSON.parse(detection.result);
     } catch (e) {
-      // If not JSON, treat as plain text
-      analysis = { explanation: detection.result };
+      legacyAnalysis = { explanation: detection.result };
     }
   }
 
-  const verdict = analysis?.verdict || (isFake ? 'FAKE' : 'REAL');
-  const confidence = analysis?.confidence || detection.score || 0;
+  const verdict =
+    detection.aiVerdict ||
+    legacyAnalysis?.verdict ||
+    (detection.condition === 'FECK' ? 'FAKE' : 'REAL');
+  const confidence =
+    detection.aiConfidence ||
+    legacyAnalysis?.confidence ||
+    detection.score ||
+    0;
   const isReal = verdict === 'REAL';
+  const explanation =
+    detection.aiExplanation || legacyAnalysis?.explanation || '';
+  const recommendation =
+    detection.aiRecommendation || legacyAnalysis?.recommendation || '';
+  const aiKeyPoints = parseArray(detection.aiKeyPoints);
+  const aiSources = parseArray(detection.aiSources);
+  const keyPoints =
+    aiKeyPoints.length > 0 ? aiKeyPoints : legacyAnalysis?.keyPoints || [];
+  const sources =
+    aiSources.length > 0 ? aiSources : legacyAnalysis?.sources || [];
+  const summary = detection.aiSummary || legacyAnalysis?.summary;
+  const riskAssessment =
+    detection.aiRiskAssessment || legacyAnalysis?.riskAssessment;
+  const evidenceQuality =
+    detection.aiEvidenceQuality || legacyAnalysis?.evidenceQuality;
+  const regionalRelevance =
+    detection.aiRegionalRelevance || legacyAnalysis?.regionalRelevance;
+  const analyzedAt =
+    (legacyAnalysis?.analyzedAt as string | undefined) ||
+    (detection.analysisMeta as { analyzedAt?: string } | null)?.analyzedAt;
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-12 space-y-8">
@@ -88,17 +118,18 @@ const DetailsPage = async ({ params }: { params: { detectionId: string } }) => {
       </header>
 
       {/* AI Analysis Results */}
-      {analysis && (
+      {(detection.aiVerdict || legacyAnalysis) && (
         <section className="rounded-lg border-2 border-gray-200 bg-white p-6 shadow-lg">
           <h2 className="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
             <span className="text-2xl">🤖</span>
             AI Analysis Results
           </h2>
 
-          {analysis.error ? (
+          {legacyAnalysis?.error && !detection.aiVerdict ? (
             <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
               <p className="text-sm text-yellow-800">
-                <strong>Analysis Status:</strong> {analysis.message || analysis.error}
+                <strong>Analysis Status:</strong>{' '}
+                {legacyAnalysis.message || legacyAnalysis.error}
               </p>
             </div>
           ) : (
@@ -112,7 +143,7 @@ const DetailsPage = async ({ params }: { params: { detectionId: string } }) => {
                       isReal ? 'text-green-600' : 'text-red-600'
                     }`}
                   >
-                    {verdict}
+                    {verdict ?? 'Unknown'}
                   </span>
                 </div>
                 {confidence > 0 && (
@@ -134,25 +165,25 @@ const DetailsPage = async ({ params }: { params: { detectionId: string } }) => {
               </div>
 
               {/* Explanation */}
-              {analysis.explanation && (
+              {explanation && (
                 <div className="rounded-lg border border-gray-200 bg-white p-4">
                   <h3 className="font-semibold text-gray-700 mb-2">
                     Detailed Explanation:
                   </h3>
                   <p className="text-gray-700 leading-relaxed">
-                    {analysis.explanation}
+                    {explanation}
                   </p>
                 </div>
               )}
 
               {/* Key Points */}
-              {analysis.keyPoints && analysis.keyPoints.length > 0 && (
+              {keyPoints.length > 0 && (
                 <div className="rounded-lg border border-gray-200 bg-white p-4">
                   <h3 className="font-semibold text-gray-700 mb-3">
                     Key Points:
                   </h3>
                   <ul className="space-y-2">
-                    {analysis.keyPoints.map((point: string, idx: number) => (
+                    {keyPoints.map((point: string, idx: number) => (
                       <li key={idx} className="flex items-start gap-2 text-gray-700">
                         <span className="text-green-600 font-bold mt-1">•</span>
                         <span>{point}</span>
@@ -163,13 +194,13 @@ const DetailsPage = async ({ params }: { params: { detectionId: string } }) => {
               )}
 
               {/* Sources */}
-              {analysis.sources && analysis.sources.length > 0 && (
+              {sources.length > 0 && (
                 <div className="rounded-lg border border-gray-200 bg-white p-4">
                   <h3 className="font-semibold text-gray-700 mb-3">
                     Referenced Sources:
                   </h3>
                   <ul className="space-y-1">
-                    {analysis.sources.map((source: string, idx: number) => (
+                    {sources.map((source: string, idx: number) => (
                       <li
                         key={idx}
                         className="text-sm text-gray-600 flex items-center gap-2"
@@ -183,18 +214,67 @@ const DetailsPage = async ({ params }: { params: { detectionId: string } }) => {
               )}
 
               {/* Recommendation */}
-              {analysis.recommendation && (
+              {recommendation && (
                 <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
                   <h3 className="font-semibold text-blue-800 mb-2">
                     Recommendation:
                   </h3>
-                  <p className="text-blue-700">{analysis.recommendation}</p>
+                  <p className="text-blue-700">{recommendation}</p>
                 </div>
               )}
 
-              {analysis.analyzedAt && (
+              {(summary ||
+                riskAssessment ||
+                evidenceQuality ||
+                regionalRelevance) && (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {summary && (
+                    <div className="rounded-lg border border-gray-200 bg-white p-4">
+                      <h3 className="font-semibold text-gray-700 mb-2">
+                        AI Summary
+                      </h3>
+                      <p className="text-gray-700">{summary}</p>
+                    </div>
+                  )}
+                  {riskAssessment && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+                      <h3 className="font-semibold text-amber-800 mb-2">
+                        Risk Assessment
+                      </h3>
+                      <p className="text-amber-800">{riskAssessment}</p>
+                    </div>
+                  )}
+                  {evidenceQuality && (
+                    <div className="rounded-lg border border-purple-200 bg-purple-50 p-4">
+                      <h3 className="font-semibold text-purple-800 mb-2">
+                        Evidence Quality
+                      </h3>
+                      <p className="text-purple-800">{evidenceQuality}</p>
+                    </div>
+                  )}
+                  {regionalRelevance && (
+                    <div className="rounded-lg border border-teal-200 bg-teal-50 p-4">
+                      <h3 className="font-semibold text-teal-800 mb-2">
+                        Regional Relevance
+                      </h3>
+                      <p className="text-teal-800">{regionalRelevance}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href={`/detections/${detection.id}/insights`}
+                  className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  View full analytics
+                </Link>
+              </div>
+
+              {analyzedAt && (
                 <p className="text-xs text-gray-500 text-right">
-                  Analyzed at: {new Date(analysis.analyzedAt).toLocaleString()}
+                  Analyzed at: {new Date(analyzedAt).toLocaleString()}
                 </p>
               )}
             </div>

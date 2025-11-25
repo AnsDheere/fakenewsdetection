@@ -88,7 +88,7 @@ const Pagination = ({
 const DetectionsPage = async ({
   searchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) => {
   // Check authentication - redirect to home if not authenticated
   const user = await fetchCurrentUser();
@@ -96,7 +96,8 @@ const DetectionsPage = async ({
     redirect('/');
   }
 
-  const data = await fetchDetections(searchParams);
+  const resolvedParams = await searchParams;
+  const data = await fetchDetections(resolvedParams);
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-12 space-y-8">
@@ -127,7 +128,7 @@ const DetectionsPage = async ({
       <Pagination
         page={data.pagination.page}
         pages={data.pagination.pages}
-        params={searchParams}
+        params={resolvedParams}
       />
     </div>
   );

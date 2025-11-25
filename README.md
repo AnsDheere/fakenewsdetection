@@ -37,7 +37,8 @@ Create a `.env` file in the root directory:
 ```env
 DATABASE_URL="mysql://user:password@localhost:3306/database_name"
 SESSION_MAX_AGE=86400
-GEMINI_API_KEY="your_gemini_api_key_here"
+GEMINI_API_KEY="your_gemini_api_key_here" # or GOOGLE_API_KEY / GOOGLE_AI_API_KEY
+GEMINI_MODEL="gemini-1.5-pro-latest" # optional override
 ```
 
 4. Set up the database:
@@ -101,7 +102,8 @@ See [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md) for detailed information abou
 
 1. Visit [Google AI Studio](https://makersuite.google.com/app/apikey)
 2. Create a new API key
-3. Add it to your `.env` file as `GEMINI_API_KEY`
+3. Add it to your `.env` file as `GEMINI_API_KEY` (or `GOOGLE_API_KEY` / `GOOGLE_AI_API_KEY`)
+4. (Optional) Set `GEMINI_MODEL` to switch between models like `gemini-1.5-pro-latest` or `gemini-1.5-flash-latest`
 
 The system uses Gemini 1.5 Pro model for comprehensive news analysis.
 

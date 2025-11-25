@@ -1,0 +1,38 @@
+export type DetectionOwner = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  profilePicUrl: string | null;
+  email?: string | null;
+  phoneNumber?: string | null;
+  bio?: string | null;
+};
+
+export type Detection = {
+  id: string;
+  description: string;
+  photos: string[];
+  result: string | null;
+  score: number;
+  condition: 'FALID' | 'FECK';
+  region: string;
+  location: string | null;
+  createdAt: string;
+  updatedAt: string;
+  owner?: DetectionOwner | null;
+};
+
+export type DetectionResponse = {
+  detection: Detection;
+};
+
+export type DetectionListResponse = {
+  detections: Detection[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+  };
+};
+

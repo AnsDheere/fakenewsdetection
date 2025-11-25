@@ -1,0 +1,89 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+ 
+
+model Session {
+  id        String   @id @default(uuid())
+  sid       String   @unique
+  data      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("sessions")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  firstName    String
+  lastName     String
+  email        String   @unique
+  passwordHash String
+  phoneNumber   String @unique
+  userRole     UserRole @default(REGISTERED)
+  profilePicUrl String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  gender       GenderType
+  bio           String
+  // Relations
+  detection         Detection[]        @relation("UserDetections")
+  @@map("users")
+}
+
+
+
+
+
+model Detection {
+  id           String       @id @default(uuid())
+  description  String
+  photos       String       // JSON array of photo URLs
+  result       String?
+  score        Int
+  condition    DetectionCondition
+  region       String     // cities
+  location     String?
+
+
+
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  // Relations
+  ownerId      String
+  owner        User         @relation("UserDetections", fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@map("detections")
+}
+
+
+
+
+
+enum UserRole {
+  REGISTERED
+  GUEST
+  ADMIN
+}
+
+
+
+
+enum DetectionCondition {
+  FALID
+  FECK
+}
+
+
+
+enum GenderType {
+  MALE
+  FEMALE
+}
